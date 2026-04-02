@@ -1,0 +1,44 @@
+name: Test IPinfo - 查看 GitHub Runner 的网络信息
+
+on:
+  workflow_dispatch:        # 手动触发（推荐）
+  push:
+    branches: [ main ]      # 可选：push 到 main 时也触发（测试用可删除）
+
+jobs:
+  check-ipinfo:
+    name: 获取并打印 IP 信息
+    runs-on: ubuntu-latest    # 使用标准 Linux runner
+
+    steps:
+      - name: Checkout 代码（可选）
+        uses: actions/checkout@v4
+
+      - name: 通过 curl 访问 ipinfo.io 并打印完整 JSON
+        run: |
+          echo "=== GitHub Runner 的 IP 信息 ==="
+          echo "请求地址: https://ipinfo.io/json"
+          echo ""
+          
+          # 获取完整 JSON 并美化输出
+          curl -s https://ipinfo.io/json | jq '.'
+          
+          echo ""
+          echo "=== 关键字段单独打印 ==="
+          curl -s https://ipinfo.io/json | jq -r '
+            "IP: \(.ip)",
+            "Hostname: \(.hostname // "N/A")",
+            "City: \(.city // "N/A")",
+            "Region: \(.region // "N/A")",
+            "Country: \(.country // "N/A")",
+            "Location: \(.loc // "N/A")",
+            "Org: \(.org // "N/A")",
+            "Timezone: \(.timezone // "N/A")"
+          '
+
+      - name: 只打印 IP 地址（供后续步骤使用）
+        id: ip
+        run: |
+          IP=$(curl -s https://ipinfo.io/ip)
+          echo "当前 Runner IP: $IP"
+          echo "ip=$IP" >> $GITHUB_OUTPUT
